@@ -1,0 +1,6 @@
+# 비밀 값
+.env
+*.env
+
+# OS
+.DS_Store

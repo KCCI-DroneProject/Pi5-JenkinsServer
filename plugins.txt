@@ -1,0 +1,8 @@
+# 저장소 받기, Poll SCM
+git
+# Jenkinsfile 실행
+workflow-aggregator
+# Jenkinsfile에서 토큰 사용
+credentials-binding
+# 빌드 단계별 결과 화면
+pipeline-stage-view
