@@ -49,6 +49,8 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 4. **지금 빌드**를 한 번 누른다. 그 뒤로는 push하면 2분 안에 빌드한다.
 5. 알림 받을 Slack 채널에 젬쨩을 초대하고 `/gem add`를 입력한다. 채널마다 한 번만 하면 된다.
 
+빌드 도구(Pi5용 g++, STM32용 arm-none-eabi, ESP32-S3용 ESP-IDF)는 Jenkins 이미지에 들어 있다. ESP-IDF는 Jenkinsfile에서 `. "$IDF_PATH/export.sh"`를 실행한 뒤 `idf.py`를 쓴다. 버전을 바꾸려면 `Dockerfile`의 `IDF_VERSION`을 고치고 `make update`를 실행한다.
+
 `SLACKBOT_URL`에는 `localhost`가 아니라 Pi5의 주소를 쓴다. 컨테이너 안의 `localhost`는 Jenkins 자신이다.
 
 ## 주의
