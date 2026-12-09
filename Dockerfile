@@ -23,3 +23,6 @@ RUN git clone --depth 1 --branch ${IDF_VERSION} --recursive --shallow-submodules
 
 COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
 RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt
+
+# 시작할 때 Shared Library 'kdrone'(vars/)을 등록한다. .override라서 컨테이너를 만들 때마다 덮어쓴다.
+COPY init.groovy.d/kdrone-library.groovy /usr/share/jenkins/ref/init.groovy.d/kdrone-library.groovy.override
