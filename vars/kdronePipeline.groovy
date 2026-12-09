@@ -12,6 +12,7 @@
 //           cmake --preset Release
 //           cmake --build --preset Release
 //       ''',                                        // Release 빌드 명령 (bash). 없으면 건너뛴다
+//       test: 'ctest --test-dir build/Debug',       // 검사, 테스트 명령 (bash). 빌드 다음에 매번 돈다. 없으면 건너뛴다
 //       artifacts: 'build/*/KCCI-Drone.elf',        // 성공하면 보관할 파일
 //       warningExcludes: ['.*/Drivers/.*'],         // 경고 목록에서 뺄 경로 정규식
 //       timeout: 10                                 // 분. 기본 15
@@ -75,6 +76,15 @@ def call(Map config) {
                 }
                 steps {
                     kdroneSh config.release
+                }
+            }
+
+            stage('Test') {
+                when {
+                    expression { config.test as boolean }
+                }
+                steps {
+                    kdroneSh config.test
                 }
             }
         }

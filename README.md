@@ -79,6 +79,7 @@ kdronePipeline(
 | --- | --- | --- |
 | `project` | 알림 제목. `/gem add`로 추가한 이름과 같아야 한다 | 필수 |
 | `debug`, `release` | 각 빌드의 bash 명령. 한 줄이라도 실패하면 멈춘다. 없는 쪽은 건너뛴다 | 없음 |
+| `test` | 검사, 테스트의 bash 명령. 빌드 다음에 매번 돈다 | 없음 |
 | `clean` | 빌드 전에 지울 폴더 | 없음 |
 | `artifacts` | 성공하면 보관할 파일 | 없음 |
 | `warningExcludes` | 경고 목록에서 뺄 경로 정규식 | 없음 |
