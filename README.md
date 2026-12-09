@@ -12,6 +12,7 @@ GitHub ◀──2분마다 확인── Jenkins ──빌드 결과──▶ Pi5
 | --- | --- |
 | `make up` | 빌드하고 실행 (`Dockerfile`이나 `plugins.txt`를 바꿨을 때도) |
 | `make down` | 중지. 설정과 빌드 기록은 남는다 |
+| `make update` | `git pull` 받고 내렸다가 다시 빌드해서 올린다 |
 | `make logs` / `make status` | 로그 / 상태 보기 |
 | `make password` | 처음 접속할 때 쓰는 비밀번호 보기 |
 
