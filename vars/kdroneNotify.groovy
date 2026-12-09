@@ -1,15 +1,17 @@
-// 빌드 결과를 Pi5-SlackBotServer로 보내 Slack에 올린다. 실패하면 build.log의 오류 줄을 함께 보낸다.
-// post의 cleanup에서 부른다. cleanup은 success보다 나중에 실행되므로 산출물 보관 실패까지 반영된다.
+// 빌드 상태를 Pi5-SlackBotServer로 보내 Slack에 올린다. 실패하면 build.log의 오류 줄을 함께 보낸다.
 // project는 알림 제목에 보이는 이름이자 /gem add로 추가한 이름이다.
 //
-//   kdroneNotify 'STM32-Firmware'
-def call(String project) {
+//   kdroneNotify 'STM32-Firmware', 'started'   // 첫 stage의 맨 앞: 빌드 시작 알림
+//   kdroneNotify 'STM32-Firmware'              // post의 cleanup: 최종 결과 알림
+//
+// 결과 알림은 cleanup에서 부른다. cleanup은 success보다 나중에 실행되므로 산출물 보관 실패까지 반영된다.
+def call(String project, String status = null) {
     // Pi5 주소. Jenkins 컨테이너 안이라 localhost는 안 된다.
     String slackbotUrl = 'http://10.10.16.76:8080'
 
     // Groovy 값은 환경 변수로 넘기고 sh는 ''' 문자열로 써서 셸이 변수를 풀게 한다.
     // (토큰과 사용자 입력이 Groovy 문자열에 섞이지 않음)
-    withEnv(["BUILD_STATUS=${currentBuild.currentResult}", "PROJECT=${project}", "SLACKBOT_URL=${slackbotUrl}"]) {
+    withEnv(["BUILD_STATUS=${status ?: currentBuild.currentResult}", "PROJECT=${project}", "SLACKBOT_URL=${slackbotUrl}"]) {
         withCredentials([string(credentialsId: 'slackbot-notify-token', variable: 'NOTIFY_TOKEN')]) {
             sh '''#!/bin/bash
                 message=""
@@ -31,7 +33,7 @@ def call(String project) {
                      -H "Content-Type: application/json" \
                      --data-binary @- || echo "Slack 알림 전송 실패 (빌드 결과에는 영향 없음)"
 
-                # 다음 빌드가 체크아웃에서 실패했을 때 이번 오류를 다시 보내지 않게 지운다.
+                # 지난 빌드의 오류가 다음 알림에 섞이지 않게 지운다. (체크아웃 실패 등)
                 rm -f build.log
             '''
         }

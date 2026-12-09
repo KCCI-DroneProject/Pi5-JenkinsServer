@@ -60,6 +60,7 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 | --- | --- | --- |
 | `kdroneSh '명령'` | bash로 실행하고 출력을 `build.log`에 이어 붙인다. 한 줄이라도 실패하면 멈춘다 | `steps` |
 | `kdroneWarnings()` | `build.log`의 컴파일러 경고를 빌드 화면에 파일별로 정리한다. `excludes:`로 뺄 경로를 정한다 | `post`의 `always` |
+| `kdroneNotify '저장소', 'started'` | 빌드 시작을 Slack에 알린다 | 첫 `stage`의 맨 앞 |
 | `kdroneNotify '저장소'` | 결과를 Slack에 올린다. 실패하면 오류 줄과 GitHub 링크를 함께 보낸다 | `post`의 `cleanup` |
 
 ```groovy
@@ -75,6 +76,7 @@ pipeline {
     stages {
         stage('Build') {
             steps {
+                kdroneNotify '<저장소 이름>', 'started'
                 dir('build') { deleteDir() }
                 writeFile file: 'build.log', text: ''
                 kdroneSh '''
