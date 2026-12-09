@@ -40,14 +40,13 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 
 | 항목 | 값 |
 | --- | --- |
-| Triggers → Poll SCM | `H/2 * * * *` |
 | Pipeline → Definition | Pipeline script from SCM |
 | SCM | Git |
 | Repository URL | `https://github.com/KCCI-DroneProject/<저장소>.git` |
 | Credentials | 없음 (공개 저장소) |
 | Branch Specifier | `*/main` |
 
-4. **지금 빌드**를 한 번 누른다. 그 뒤로는 push하면 2분 안에 빌드한다.
+4. **지금 빌드**를 한 번 누른다. 이때 Jenkinsfile의 빌드 시점이 Job에 등록되고, 그 뒤로는 push하면 2분 안에 빌드한다. Triggers는 화면에서 켜지 않는다.
 5. 알림 받을 Slack 채널에 젬쨩을 초대하고 `/gem add`를 입력한다. 채널마다 한 번만 하면 된다.
 
 빌드 도구(Pi5용 g++, STM32용 arm-none-eabi, ESP32-S3용 ESP-IDF)는 Jenkins 이미지에 들어 있다. ESP-IDF는 빌드 명령에서 `. "$IDF_PATH/export.sh"`를 실행한 뒤 `idf.py`를 쓴다. 버전을 바꾸려면 `Dockerfile`의 `IDF_VERSION`을 고치고 `make update`를 실행한다.
@@ -56,46 +55,40 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 
 여러 저장소가 같이 쓰는 코드는 이 저장소의 `vars/`에 있다. Jenkins가 시작할 때 Shared Library `kdrone`으로 등록하고(`init.groovy.d/`), 빌드마다 GitHub의 main에서 받는다. 그래서 `vars/`를 고치면 push만 하면 되고 `make update`는 필요 없다.
 
-| 함수 | 하는 일 | 부르는 곳 |
-| --- | --- | --- |
-| `kdroneSh '명령'` | bash로 실행하고 출력을 `build.log`에 이어 붙인다. 한 줄이라도 실패하면 멈춘다 | `steps` |
-| `kdroneWarnings()` | `build.log`의 컴파일러 경고를 빌드 화면에 파일별로 정리한다. `excludes:`로 뺄 경로를 정한다 | `post`의 `always` |
-| `kdroneNotify '저장소', 'started'` | 빌드 시작을 Slack에 알린다 | 첫 `stage`의 맨 앞 |
-| `kdroneNotify '저장소'` | 결과를 Slack에 올린다. 실패하면 오류 줄과 GitHub 링크를 함께 보낸다 | `post`의 `cleanup` |
+저장소의 Jenkinsfile은 `kdronePipeline`에 빌드 명령과 설정만 넘긴다. 단계 구성, 빌드 시점, 경고 기록, Slack 알림은 `vars/kdronePipeline.groovy`가 정한다.
 
 ```groovy
 @Library('kdrone') _
 
-pipeline {
-    agent any
-    options {
-        disableConcurrentBuilds()
-        buildDiscarder(logRotator(numToKeepStr: '20'))
-        timeout(time: 15, unit: 'MINUTES')
-    }
-    stages {
-        stage('Build') {
-            steps {
-                kdroneNotify '<저장소 이름>', 'started'
-                dir('build') { deleteDir() }
-                writeFile file: 'build.log', text: ''
-                kdroneSh '''
-                    cmake -S . -B build -G Ninja
-                    cmake --build build
-                '''
-            }
-        }
-    }
-    post {
-        always  { kdroneWarnings() }
-        // success { archiveArtifacts artifacts: 'build/*.elf', fingerprint: true }
-        cleanup { kdroneNotify '<저장소 이름>' }
-    }
-}
+kdronePipeline(
+    project: '<저장소 이름>',
+    clean: ['build'],
+    debug: '''
+        cmake -S . -B build/Debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+        cmake --build build/Debug
+    ''',
+    release: '''
+        cmake -S . -B build/Release -G Ninja -DCMAKE_BUILD_TYPE=Release
+        cmake --build build/Release
+    ''',
+    artifacts: 'build/*/app.elf'
+)
 ```
 
-- `build.log`는 첫 단계에서 한 번만 비운다. 단계마다 비우면 앞 단계의 경고가 사라진다.
-- `kdroneNotify`의 이름은 `/gem add`로 추가한 이름과 같아야 한다.
+| 설정 | 뜻 | 기본값 |
+| --- | --- | --- |
+| `project` | 알림 제목. `/gem add`로 추가한 이름과 같아야 한다 | 필수 |
+| `debug`, `release` | 각 빌드의 bash 명령. 한 줄이라도 실패하면 멈춘다. 없는 쪽은 건너뛴다 | 없음 |
+| `clean` | 빌드 전에 지울 폴더 | 없음 |
+| `artifacts` | 성공하면 보관할 파일 | 없음 |
+| `warningExcludes` | 경고 목록에서 뺄 경로 정규식 | 없음 |
+| `timeout` | 빌드 제한 시간(분) | `15` |
+| `poll` | GitHub 변경 확인 주기 | `'H/2 * * * *'` |
+| `nightly` | 정기 빌드 시각. `''`이면 끈다 | `'H 3 * * *'` (새벽 3시쯤) |
+
+- push로 시작한 빌드는 Debug와 Release를 모두 빌드한다. nightly는 Release만 빌드하고, Release가 없으면 Debug를 빌드한다.
+- 컴파일러 경고는 빌드 화면의 **GNU C Compiler Warnings**에서 파일별로 본다.
+- Slack에는 시작과 결과를 알린다. 실패하면 오류 줄과 GitHub 링크를 함께 보낸다.
 - Slack 봇 주소(Pi5 IP)는 `vars/kdroneNotify.groovy`에만 있다. 주소가 바뀌면 그 파일만 고친다. 컨테이너 안의 `localhost`는 Jenkins 자신이라 쓸 수 없다.
 
 ## 주의

@@ -1,0 +1,99 @@
+// 모든 저장소가 같이 쓰는 파이프라인. 저장소의 Jenkinsfile은 빌드 명령과 설정만 넘긴다.
+//
+//   @Library('kdrone') _
+//   kdronePipeline(
+//       project: 'STM32-Firmware',                  // 필수. 알림 제목이자 /gem add로 추가한 이름
+//       clean: ['build'],                           // 빌드 전에 지울 폴더
+//       debug: '''
+//           cmake --preset Debug
+//           cmake --build --preset Debug
+//       ''',                                        // Debug 빌드 명령 (bash). 없으면 건너뛴다
+//       release: '''
+//           cmake --preset Release
+//           cmake --build --preset Release
+//       ''',                                        // Release 빌드 명령 (bash). 없으면 건너뛴다
+//       artifacts: 'build/*/KCCI-Drone.elf',        // 성공하면 보관할 파일
+//       warningExcludes: ['.*/Drivers/.*'],         // 경고 목록에서 뺄 경로 정규식
+//       timeout: 10                                 // 분. 기본 15
+//   )
+//
+// 빌드 시점
+//   push: 2분마다 GitHub을 확인해 바뀌었으면 Debug와 Release를 모두 빌드한다. (poll: 로 바꾼다)
+//   nightly: 매일 새벽 3시쯤 Release만 빌드한다. Release가 없으면 Debug를 빌드한다. (nightly: 로 바꾸고 ''이면 끈다)
+def call(Map config) {
+    String project = config.project
+    if (!project) {
+        error 'kdronePipeline: project가 필요하다.'
+    }
+
+    pipeline {
+        agent any
+
+        options {
+            disableConcurrentBuilds()
+            buildDiscarder(logRotator(numToKeepStr: '20'))
+            timeout(time: config.timeout ?: 15, unit: 'MINUTES')
+        }
+
+        triggers {
+            pollSCM(config.containsKey('poll') ? config.poll : 'H/2 * * * *')
+            cron(config.containsKey('nightly') ? config.nightly : 'H 3 * * *')
+        }
+
+        stages {
+            stage('Prepare') {
+                steps {
+                    kdroneNotify project, 'started'
+                    script {
+                        for (String path in (config.clean ?: [])) {
+                            dir(path) {
+                                deleteDir()
+                            }
+                        }
+                    }
+                    // Debug와 Release 출력을 모두 모아 경고를 기록한다. 여기서 한 번만 비운다.
+                    writeFile file: 'build.log', text: ''
+                }
+            }
+
+            stage('Debug') {
+                // nightly(cron으로 시작한 빌드)는 Release만 빌드한다.
+                when {
+                    expression {
+                        boolean nightly = !currentBuild.getBuildCauses('hudson.triggers.TimerTrigger$TimerTriggerCause').isEmpty()
+                        return (config.debug as boolean) && !(nightly && config.release)
+                    }
+                }
+                steps {
+                    kdroneSh config.debug
+                }
+            }
+
+            stage('Release') {
+                when {
+                    expression { config.release as boolean }
+                }
+                steps {
+                    kdroneSh config.release
+                }
+            }
+        }
+
+        post {
+            always {
+                kdroneWarnings excludes: config.warningExcludes ?: []
+            }
+            success {
+                script {
+                    if (config.artifacts) {
+                        archiveArtifacts artifacts: config.artifacts, fingerprint: true
+                    }
+                }
+            }
+            // cleanup은 success보다 나중에 실행되므로 산출물 보관 실패까지 반영된 결과를 알린다.
+            cleanup {
+                kdroneNotify project
+            }
+        }
+    }
+}
