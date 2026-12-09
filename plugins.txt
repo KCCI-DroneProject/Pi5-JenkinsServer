@@ -6,3 +6,5 @@ workflow-aggregator
 credentials-binding
 # 빌드 단계별 결과 화면
 pipeline-stage-view
+# 빌드 로그의 컴파일러 경고와 오류를 파일별로 정리 (recordIssues)
+warnings-ng
