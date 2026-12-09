@@ -18,7 +18,7 @@
 //   )
 //
 // 빌드 시점
-//   push: 2분마다 GitHub을 확인해 바뀌었으면 Debug와 Release를 모두 빌드한다. (poll: 로 바꾼다)
+//   push: 30분마다 GitHub을 확인해 바뀌었으면 Debug와 Release를 모두 빌드한다. (poll: 로 바꾼다)
 //   nightly: 매일 새벽 3시쯤 Release만 빌드한다. Release가 없으면 Debug를 빌드한다. (nightly: 로 바꾸고 ''이면 끈다)
 def call(Map config) {
     String project = config.project
@@ -36,7 +36,7 @@ def call(Map config) {
         }
 
         triggers {
-            pollSCM(config.containsKey('poll') ? config.poll : 'H/2 * * * *')
+            pollSCM(config.containsKey('poll') ? config.poll : 'H/30 * * * *')
             cron(config.containsKey('nightly') ? config.nightly : 'H 3 * * *')
         }
 

@@ -3,7 +3,7 @@
 K-Drone 팀 저장소를 빌드하는 Jenkins 서버. Raspberry Pi 5에서 Docker로 실행한다.
 
 ```
-GitHub ◀──2분마다 확인── Jenkins ──빌드 결과──▶ Pi5-SlackBotServer ──▶ Slack
+GitHub ◀──30분마다 확인── Jenkins ──빌드 결과──▶ Pi5-SlackBotServer ──▶ Slack
 ```
 
 ## 명령
@@ -46,7 +46,7 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 | Credentials | 없음 (공개 저장소) |
 | Branch Specifier | `*/main` |
 
-4. **지금 빌드**를 한 번 누른다. 이때 Jenkinsfile의 빌드 시점이 Job에 등록되고, 그 뒤로는 push하면 2분 안에 빌드한다. Triggers는 화면에서 켜지 않는다.
+4. **지금 빌드**를 한 번 누른다. 이때 Jenkinsfile의 빌드 시점이 Job에 등록되고, 그 뒤로는 push하면 30분 안에 빌드한다. Triggers는 화면에서 켜지 않는다.
 5. 알림 받을 Slack 채널에 젬쨩을 초대하고 `/gem add`를 입력한다. 채널마다 한 번만 하면 된다.
 
 빌드 도구(Pi5용 g++, STM32용 arm-none-eabi, ESP32-S3용 ESP-IDF)는 Jenkins 이미지에 들어 있다. ESP-IDF는 빌드 명령에서 `. "$IDF_PATH/export.sh"`를 실행한 뒤 `idf.py`를 쓴다. 버전을 바꾸려면 `Dockerfile`의 `IDF_VERSION`을 고치고 `make update`를 실행한다.
@@ -83,7 +83,7 @@ kdronePipeline(
 | `artifacts` | 성공하면 보관할 파일 | 없음 |
 | `warningExcludes` | 경고 목록에서 뺄 경로 정규식 | 없음 |
 | `timeout` | 빌드 제한 시간(분) | `15` |
-| `poll` | GitHub 변경 확인 주기 | `'H/2 * * * *'` |
+| `poll` | GitHub 변경 확인 주기 | `'H/30 * * * *'` |
 | `nightly` | 정기 빌드 시각. `''`이면 끈다 | `'H 3 * * *'` (새벽 3시쯤) |
 
 - push로 시작한 빌드는 Debug와 Release를 모두 빌드한다. nightly는 Release만 빌드하고, Release가 없으면 Debug를 빌드한다.
