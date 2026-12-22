@@ -2,10 +2,11 @@ FROM jenkins/jenkins:2.580.3-lts-jdk21
 
 # 저장소를 빌드할 때 쓰는 도구. 새 도구가 필요하면 여기에 추가한다.
 # g++: Pi5, gcc-arm-none-eabi와 libnewlib: STM32, jq: Slack 알림
+# qt6-declarative-dev: Jetson-ControllerUI (Qt 6.8, Quick과 QuickControls2)
 # flex부터 python3-venv까지: ESP-IDF
 USER root
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends cmake g++ gcc-arm-none-eabi jq libnewlib-arm-none-eabi ninja-build \
+    && apt-get install -y --no-install-recommends cmake g++ gcc-arm-none-eabi jq libnewlib-arm-none-eabi ninja-build qt6-declarative-dev \
        flex bison gperf ccache dfu-util libffi-dev libssl-dev libusb-1.0-0 python3 python3-pip python3-venv wget \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /opt/esp && chown jenkins:jenkins /opt/esp
