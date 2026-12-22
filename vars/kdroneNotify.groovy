@@ -1,4 +1,4 @@
-// 빌드 상태를 Pi5-SlackBotServer로 보내 Slack에 올린다. 실패하면 build.log의 오류 줄을 함께 보낸다.
+// 빌드 상태를 Pi5-SlackBotServer로 보내 Slack에 올린다. 시작 알림에는 직전 빌드 이후의 커밋 목록을, 실패 알림에는 build.log의 오류 줄을 함께 보낸다.
 // project는 알림 제목에 보이는 이름이자 /gem add로 추가한 이름이다.
 //
 //   kdroneNotify 'STM32-Firmware', 'started'   // 첫 stage의 맨 앞: 빌드 시작 알림
@@ -15,6 +15,20 @@ def call(String project, String status = null) {
         withCredentials([string(credentialsId: 'slackbot-notify-token', variable: 'NOTIFY_TOKEN')]) {
             sh '''#!/bin/bash
                 message=""
+                if [ "$BUILD_STATUS" = started ]; then
+                    max_commits=10
+                    # 첫 빌드이거나 force push로 직전 커밋이 사라졌으면 최신 커밋만 보낸다. 새 커밋이 없는 정기 빌드는 목록이 빈다.
+                    if git cat-file -e "${GIT_PREVIOUS_COMMIT:-}^{commit}" 2>/dev/null; then
+                        range=("$GIT_PREVIOUS_COMMIT..$GIT_COMMIT")
+                    else
+                        range=(-n 1 "$GIT_COMMIT")
+                    fi
+                    count=$(git rev-list --no-merges "${range[@]}" | wc -l)
+                    message=$(git log --no-merges --format='• %h %s (%an)' "${range[@]}" | head -n "$max_commits" | head -c 3500 | iconv -c -f UTF-8 -t UTF-8)
+                    if [ "$count" -gt "$max_commits" ]; then
+                        message+=$(printf '\\n외 %d개' "$((count - max_commits))")
+                    fi
+                fi
                 if [ "$BUILD_STATUS" = FAILURE ] && [ -f build.log ]; then
                     # 오류 줄과 바로 아래 설명만 뽑는다. 없으면 로그 끝부분을 보낸다.
                     # 작업 폴더 경로를 지워야 봇이 저장소 기준 경로로 GitHub 링크를 건다.
