@@ -5,7 +5,7 @@ FROM jenkins/jenkins:2.580.3-lts-jdk21
 # flex부터 python3-venv까지: ESP-IDF
 USER root
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends cmake g++ gcc-arm-none-eabi jq libnewlib-arm-none-eabi libspdlog-dev ninja-build \
+    && apt-get install -y --no-install-recommends cmake g++ gcc-arm-none-eabi jq libnewlib-arm-none-eabi libspdlog-dev libyaml-cpp-dev ninja-build \
        flex bison gperf ccache dfu-util libffi-dev libssl-dev libusb-1.0-0 python3 python3-pip python3-venv wget \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /opt/esp && chown jenkins:jenkins /opt/esp
