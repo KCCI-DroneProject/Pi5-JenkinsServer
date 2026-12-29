@@ -11,7 +11,7 @@ def call() {
         fileServerUrl: "http://${pi5}:8082",
 
         // 저장소마다 남길 빌드 수. 넘으면 오래된 빌드의 로그와 결과물을 지운다.
-        keepBuilds   : '5',
+        keepBuilds   : '3',
 
         // 아래는 기본값. 저장소의 Jenkinsfile에서 같은 이름으로 바꿀 수 있다.
         timeout      : 15,               // 빌드 제한 시간(분)
