@@ -3,8 +3,7 @@
 //
 //   kdroneUpload 'STM32-Firmware', 'build/*/KCCI-Drone.elf, build/*/KCCI-Drone.map'
 def call(String project, String patterns) {
-    // Pi5 주소. Jenkins 컨테이너 안이라 localhost는 안 된다.
-    String fileServerUrl = 'http://10.10.16.76:8082'
+    String fileServerUrl = kdroneConfig().fileServerUrl
 
     withEnv(["PROJECT=${project}", "PATTERNS=${patterns}", "FILESERVER_URL=${fileServerUrl}"]) {
         withCredentials([string(credentialsId: 'fileserver-upload-token', variable: 'UPLOAD_TOKEN')]) {

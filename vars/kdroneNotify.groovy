@@ -6,8 +6,7 @@
 //
 // 결과 알림은 cleanup에서 부른다. cleanup은 success보다 나중에 실행되므로 산출물 보관 실패까지 반영된다.
 def call(String project, String status = null) {
-    // Pi5 주소. Jenkins 컨테이너 안이라 localhost는 안 된다.
-    String slackbotUrl = 'http://10.10.16.76:8080'
+    String slackbotUrl = kdroneConfig().slackbotUrl
 
     // Groovy 값은 환경 변수로 넘기고 sh는 ''' 문자열로 써서 셸이 변수를 풀게 한다.
     // (토큰과 사용자 입력이 Groovy 문자열에 섞이지 않음)

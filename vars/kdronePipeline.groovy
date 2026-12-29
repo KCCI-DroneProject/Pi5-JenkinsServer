@@ -26,19 +26,20 @@ def call(Map config) {
     if (!project) {
         error 'kdronePipeline: project가 필요하다.'
     }
+    Map defaults = kdroneConfig()
 
     pipeline {
         agent any
 
         options {
             disableConcurrentBuilds()
-            buildDiscarder(logRotator(numToKeepStr: '5'))
-            timeout(time: config.timeout ?: 15, unit: 'MINUTES')
+            buildDiscarder(logRotator(numToKeepStr: defaults.keepBuilds))
+            timeout(time: config.timeout ?: defaults.timeout, unit: 'MINUTES')
         }
 
         triggers {
-            pollSCM(config.containsKey('poll') ? config.poll : 'H/30 * * * *')
-            cron(config.containsKey('nightly') ? config.nightly : 'H 3 * * *')
+            pollSCM(config.containsKey('poll') ? config.poll : defaults.poll)
+            cron(config.containsKey('nightly') ? config.nightly : defaults.nightly)
         }
 
         stages {
