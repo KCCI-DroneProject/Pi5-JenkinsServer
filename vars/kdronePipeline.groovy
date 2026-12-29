@@ -32,7 +32,7 @@ def call(Map config) {
 
         options {
             disableConcurrentBuilds()
-            buildDiscarder(logRotator(numToKeepStr: '20'))
+            buildDiscarder(logRotator(numToKeepStr: '5'))
             timeout(time: config.timeout ?: 15, unit: 'MINUTES')
         }
 
