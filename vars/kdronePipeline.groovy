@@ -13,7 +13,7 @@
 //           cmake --build --preset Release
 //       ''',                                        // Release 빌드 명령 (bash). 없으면 건너뛴다
 //       test: 'ctest --test-dir build/Debug',       // 검사, 테스트 명령 (bash). 빌드 다음에 매번 돈다. 없으면 건너뛴다
-//       artifacts: 'build/*/KCCI-Drone.elf',        // 성공하면 Jenkins에 보관하고 파일서버에 올릴 파일
+//       upload: 'build/*/KCCI-Drone.elf',           // 성공하면 Jenkins에 보관하고 파일서버에 올릴 파일
 //       warningExcludes: ['.*/Drivers/.*'],         // 경고 목록에서 뺄 경로 정규식
 //       timeout: 10                                 // 분. 기본 15
 //   )
@@ -94,21 +94,24 @@ def call(Map config) {
                     kdroneSh config.test
                 }
             }
+
+            // 앞 단계가 모두 성공해야 실행된다. 업로드에 실패하면 빌드도 실패한다.
+            stage('Upload') {
+                when {
+                    expression { config.upload as boolean }
+                }
+                steps {
+                    archiveArtifacts artifacts: config.upload, fingerprint: true
+                    kdroneUpload project, config.upload
+                }
+            }
         }
 
         post {
             always {
                 kdroneWarnings excludes: config.warningExcludes ?: []
             }
-            success {
-                script {
-                    if (config.artifacts) {
-                        archiveArtifacts artifacts: config.artifacts, fingerprint: true
-                        kdroneUpload project, config.artifacts
-                    }
-                }
-            }
-            // cleanup은 success보다 나중에 실행되므로 산출물 보관, 업로드 실패까지 반영된 결과를 알린다.
+            // cleanup은 always보다 나중에 실행되므로 경고 기록까지 반영된 최종 결과를 알린다.
             cleanup {
                 kdroneNotify project
             }

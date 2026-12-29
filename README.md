@@ -32,7 +32,7 @@ Docker 권한 오류가 나면 `sudo usermod -aG docker $USER`를 실행하고 �
 | Secret | Pi5-SlackBotServer `Config/config.json`의 `notify_token` |
 | ID | `slackbot-notify-token` |
 
-6. 같은 방법으로 파일서버 토큰도 등록한다. 없으면 `artifacts`가 있는 저장소의 빌드가 실패한다.
+6. 같은 방법으로 파일서버 토큰도 등록한다. 없으면 `upload`가 있는 저장소의 빌드가 실패한다.
 
 | 항목 | 값 |
 | --- | --- |
@@ -79,7 +79,7 @@ kdronePipeline(
         cmake -S . -B build/Release -G Ninja -DCMAKE_BUILD_TYPE=Release
         cmake --build build/Release
     ''',
-    artifacts: 'build/*/app.elf'
+    upload: 'build/*/app.elf'
 )
 ```
 
@@ -89,7 +89,7 @@ kdronePipeline(
 | `debug`, `release` | 각 빌드의 bash 명령. 한 줄이라도 실패하면 멈춘다. 없는 쪽은 건너뛴다 | 없음 |
 | `test` | 검사, 테스트의 bash 명령. 빌드 다음에 매번 돈다 | 없음 |
 | `clean` | 빌드 전에 지울 폴더 | 없음 |
-| `artifacts` | 성공하면 Jenkins에 보관하고 Pi5-FileServer에 올릴 파일 | 없음 |
+| `upload` | 성공하면 Jenkins에 보관하고 Pi5-FileServer에 올릴 파일 | 없음 |
 | `warningExcludes` | 경고 목록에서 뺄 경로 정규식 | 없음 |
 | `timeout` | 빌드 제한 시간(분) | `15` |
 | `poll` | GitHub 변경 확인 주기 | `'H/30 * * * *'` |
@@ -99,7 +99,7 @@ kdronePipeline(
 - 컴파일러 경고는 빌드 화면의 **GNU C Compiler Warnings**에서 파일별로 본다.
 - Slack에는 시작과 결과를 알린다. 실패하면 오류 줄과 GitHub 링크를 함께 보낸다.
 - `KDefine.h`, `KDefine.py`의 `K_*_VERSION` 뒤에 빌드 번호를 붙여 빌드한다. (`0.2.0` → `0.2.0_57`) 저장소의 파일은 바뀌지 않는다.
-- `artifacts` 파일은 `http://<Pi5 주소>:8082/<project>/<버전_빌드 번호>/`에서 받는다. `KDefine`에 버전이 없으면 폴더 이름은 빌드 번호다. 업로드에 실패하면 빌드도 실패한다.
+- `upload` 파일은 `http://<Pi5 주소>:8082/<project>/<버전_빌드 번호>/`에서 받는다. `KDefine`에 버전이 없으면 폴더 이름은 빌드 번호다. 업로드에 실패하면 빌드도 실패한다.
 - Pi5 IP는 `vars/kdroneNotify.groovy`(Slack 봇)와 `vars/kdroneUpload.groovy`(파일서버)에 있다. 주소가 바뀌면 두 파일을 고친다. 컨테이너 안의 `localhost`는 Jenkins 자신이라 쓸 수 없다.
 
 ## 주의
