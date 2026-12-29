@@ -13,7 +13,7 @@
 //           cmake --build --preset Release
 //       ''',                                        // Release 빌드 명령 (bash). 없으면 건너뛴다
 //       test: 'ctest --test-dir build/Debug',       // 검사, 테스트 명령 (bash). 빌드 다음에 매번 돈다. 없으면 건너뛴다
-//       artifacts: 'build/*/KCCI-Drone.elf',        // 성공하면 보관할 파일
+//       artifacts: 'build/*/KCCI-Drone.elf',        // 성공하면 Jenkins에 보관하고 파일서버에 올릴 파일
 //       warningExcludes: ['.*/Drivers/.*'],         // 경고 목록에서 뺄 경로 정규식
 //       timeout: 10                                 // 분. 기본 15
 //   )
@@ -54,6 +54,13 @@ def call(Map config) {
                     }
                     // Debug와 Release 출력을 모두 모아 경고를 기록한다. 여기서 한 번만 비운다.
                     writeFile file: 'build.log', text: ''
+                    // KDefine의 K_*_VERSION 뒤에 빌드 번호를 붙인다. "0.2.0" -> "0.2.0_57"
+                    // 작업 폴더에서만 바뀌고, 다음 빌드의 체크아웃 때 원래대로 돌아온다.
+                    sh '''#!/bin/bash
+                        set -eo pipefail
+                        git ls-files -z '*KDefine.h' '*KDefine.py' |
+                            xargs -0 -r sed -i -E "s/(K_[A-Z]+_VERSION.*\\"[0-9.]+)\\"/\\1_${BUILD_NUMBER}\\"/"
+                    '''
                 }
             }
 
@@ -97,10 +104,11 @@ def call(Map config) {
                 script {
                     if (config.artifacts) {
                         archiveArtifacts artifacts: config.artifacts, fingerprint: true
+                        kdroneUpload project, config.artifacts
                     }
                 }
             }
-            // cleanup은 success보다 나중에 실행되므로 산출물 보관 실패까지 반영된 결과를 알린다.
+            // cleanup은 success보다 나중에 실행되므로 산출물 보관, 업로드 실패까지 반영된 결과를 알린다.
             cleanup {
                 kdroneNotify project
             }
