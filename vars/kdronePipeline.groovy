@@ -59,7 +59,7 @@ def call(Map config) {
                     sh '''#!/bin/bash
                         set -eo pipefail
                         git ls-files -z '*KDefine.h' '*KDefine.py' |
-                            xargs -0 -r sed -i -E "s/(K_[A-Z]+_VERSION.*\\"[0-9.]+)\\"/\\1_${BUILD_NUMBER}\\"/"
+                            xargs -0 -r sed -i -E "s/(K_[A-Z_]+_VERSION.*\\"[0-9.]+)\\"/\\1_${BUILD_NUMBER}\\"/"
                     '''
                 }
             }

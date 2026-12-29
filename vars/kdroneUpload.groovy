@@ -13,7 +13,7 @@ def call(String project, String patterns) {
                 shopt -s nullglob globstar
                 # Prepare 단계에서 바꾼 KDefine의 버전(0.2.0_57)을 폴더 이름으로 쓴다. 없으면 빌드 번호만 쓴다.
                 version=$(git ls-files -z '*KDefine.h' '*KDefine.py' |
-                    xargs -0 -r sed -n -E 's/.*K_[A-Z]+_VERSION.*"([0-9._]+)".*/\\1/p' | head -n 1)
+                    xargs -0 -r sed -n -E 's/.*K_[A-Z_]+_VERSION.*"([0-9._]+)".*/\\1/p' | head -n 1)
                 base="$FILESERVER_URL/$PROJECT/${version:-$BUILD_NUMBER}"
                 count=0
                 IFS=$', \\n'
