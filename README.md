@@ -99,7 +99,8 @@ kdronePipeline(
 - 컴파일러 경고는 빌드 화면의 **GNU C Compiler Warnings**에서 파일별로 본다.
 - Slack에는 시작과 결과를 알린다. 실패하면 오류 줄과 GitHub 링크를 함께 보낸다.
 - `KDefine.h`, `KDefine.py`의 `K_*_VERSION` 뒤에 빌드 번호를 붙여 빌드한다. (`0.2.0` → `0.2.0_57`) 저장소의 파일은 바뀌지 않는다.
-- `upload` 파일은 `http://<Pi5 주소>:8082/<project>/<버전_빌드 번호>/`에서 받는다. `KDefine`에 버전이 없으면 폴더 이름은 빌드 번호다. 업로드에 실패하면 빌드도 실패한다.
+- `upload` 파일은 `http://<Pi5 주소>:8082/<project>/<버전_빌드 번호>/`에서 받는다. `KDefine`에 버전이 없으면 버전 대신 빌드 번호만 쓴다. 업로드에 실패하면 빌드도 실패한다.
+- `build/Release`, `build/Debug` 바로 아래의 `upload` 파일은 `<project>_<버전_빌드 번호>`로 이름을 바꿔 올린다. (`KCCI-Drone.elf` → `STM32-Firmware_0.2.0_57.elf`) 확장자가 같은 파일이 한 폴더에 둘이면 이름이 겹쳐 실패한다. `.json`과 하위 폴더의 파일은 이름을 바꾸지 않는다.
 - Pi5 IP, 포트, 빌드 보관 개수, 위 표의 `timeout`, `poll`, `nightly` 기본값은 `vars/kdroneConfig.groovy`에 있다. 주소가 바뀌면 그 파일만 고친다. 컨테이너 안의 `localhost`는 Jenkins 자신이라 쓸 수 없다.
 
 ## 주의

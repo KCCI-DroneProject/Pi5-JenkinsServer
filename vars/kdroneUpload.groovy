@@ -1,4 +1,6 @@
-// 빌드 파일을 Pi5-FileServer에 <project>/<버전_빌드 번호>/<파일 경로>로 올린다. 실패하면 빌드도 실패한다.
+// 빌드 파일을 Pi5-FileServer에 <project>/<버전_빌드 번호>/<파일 경로>로 올리고 Jenkins에도 보관한다. 실패하면 빌드도 실패한다.
+// build/Release, build/Debug 바로 아래의 파일은 이름을 <project>_<버전_빌드 번호>로 바꾼다. (json은 그대로 둔다)
+//   build/Release/KCCI-Drone.elf -> build/Release/STM32-Firmware_0.2.0_57.elf
 // patterns는 archiveArtifacts처럼 쉼표로 나눈다. 업로드가 끝나면 버전 폴더에 manifest.json을 게시한다.
 //
 //   kdroneUpload 'STM32-Firmware', 'build/*/KCCI-Drone.elf, build/*/KCCI-Drone.map'
@@ -34,6 +36,36 @@ def call(String project, String patterns) {
                 done
                 (( ${#files[@]} > 0 )) || { echo "error: 파일서버에 올릴 파일이 없다: $PATTERNS"; exit 1; }
 
+                # 원본 이름은 빌드 도구가 쓰므로 upload/에 복사해 바꾼다.
+                rm -rf upload
+                staged=()
+                renames=()
+                for file in "${files[@]}"; do
+                    target="$file"
+                    if [[ "$file" =~ ^build/(Release|Debug)/[^/]+$ && "$file" != *.json ]]; then
+                        name="${file##*/}"
+                        case "$name" in
+                            *.tar.gz) extension=.tar.gz ;;
+                            *.*) extension=".${name##*.}" ;;
+                            *) extension= ;;
+                        esac
+                        target="${file%/*}/${PROJECT}_$version$extension"
+                        renames+=(-e "s|\\"$name\\"|\\"${target##*/}\\"|g")
+                    fi
+                    [[ ! -e "upload/$target" ]] || { echo "error: 업로드할 이름이 겹친다: $file -> $target"; exit 1; }
+                    mkdir -p "upload/${target%/*}"
+                    cp -p "$file" "upload/$target"
+                    staged+=("$target")
+                done
+                cd upload
+                # ESP32의 flasher_args.json은 앱 파일 이름을 담고 있어 같이 바꿔야 플래시할 수 있다.
+                for file in "${staged[@]}"; do
+                    if [[ "$file" == *.json ]] && (( ${#renames[@]} > 0 )); then
+                        sed -i "${renames[@]}" "$file"
+                    fi
+                done
+                files=("${staged[@]}")
+
                 # 같은 버전을 다시 쓰면 이전 manifest가 업로드 도중에도 노출된다.
                 status=$(curl -sS -I -m 15 -o /dev/null -w '%{http_code}' "$base/manifest.json")
                 [[ "$status" == 404 ]] || { echo "error: 게시된 버전이거나 확인 실패 ($status): $base"; exit 1; }
@@ -61,5 +93,8 @@ def call(String project, String patterns) {
                 echo "파일서버에 ${#files[@]}개 업로드: $base/"
             '''
         }
+    }
+    dir('upload') {
+        archiveArtifacts artifacts: '**', fingerprint: true
     }
 }

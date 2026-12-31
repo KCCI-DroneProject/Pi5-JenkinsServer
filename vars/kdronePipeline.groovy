@@ -102,7 +102,6 @@ def call(Map config) {
                     expression { config.upload as boolean }
                 }
                 steps {
-                    archiveArtifacts artifacts: config.upload, fingerprint: true
                     kdroneUpload project, config.upload
                 }
             }
