@@ -55,6 +55,8 @@ def call(Map config) {
                     }
                     // Debug와 Release 출력을 모두 모아 경고를 기록한다. 여기서 한 번만 비운다.
                     writeFile file: 'build.log', text: ''
+                    // Jenkins의 기본 체크아웃은 서브모듈을 받지 않는다. 저장소에 고정된 커밋으로 맞추며, 서브모듈이 없으면 아무 일도 하지 않는다.
+                    kdroneSh 'git submodule update --init --recursive --force'
                     // KDefine의 K_*_VERSION 뒤에 빌드 번호를 붙인다. "0.2.0" -> "0.2.0_57"
                     // 작업 폴더에서만 바뀌고, 다음 빌드의 체크아웃 때 원래대로 돌아온다.
                     sh '''#!/bin/bash

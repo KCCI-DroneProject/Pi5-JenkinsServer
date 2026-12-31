@@ -96,6 +96,7 @@ kdronePipeline(
 | `nightly` | 정기 빌드 시각. `''`이면 끈다 | `'H 3 * * *'` (새벽 3시쯤) |
 
 - push로 시작한 빌드는 Debug와 Release를 모두 빌드한다. nightly는 Release만 빌드하고, Release가 없으면 Debug를 빌드한다.
+- 서브모듈은 저장소에 고정된 커밋으로 받는다. 서브모듈도 공개 저장소여야 한다.
 - 컴파일러 경고는 빌드 화면의 **GNU C Compiler Warnings**에서 파일별로 본다.
 - Slack에는 시작과 결과를 알린다. 실패하면 오류 줄과 GitHub 링크를 함께 보낸다.
 - `KDefine.h`, `KDefine.py`의 `K_*_VERSION` 뒤에 빌드 번호를 붙여 빌드한다. (`0.2.0` → `0.2.0_57`) 저장소의 파일은 바뀌지 않는다.
